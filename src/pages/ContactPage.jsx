@@ -108,7 +108,7 @@ const ContactPage = () => {
           {/* Email Clickable Card */}
           <FadeIn direction="up" delay={0.4}>
             <a 
-              href="mailto:ammarecommerce48@gmail.com" 
+              href="mailto:business@ammarecommerce.com" 
               className="ae-card rounded-xl p-6 flex items-center gap-4 cursor-pointer block no-underline transition-all duration-300 hover:border-slate-800 hover:shadow-lg hover:-translate-y-1"
             >
               <div className="bg-[var(--ink)] text-white w-12 h-12 rounded-full flex items-center justify-center shrink-0">
@@ -116,7 +116,7 @@ const ContactPage = () => {
               </div>
               <div>
                 <div className="font-bold text-slate-900">Email</div>
-                <span className="text-sm text-slate-700">ammarecommerce48@gmail.com</span>
+                <span className="text-sm text-slate-700">business@ammarecommerce.com</span>
               </div>
             </a>
           </FadeIn>

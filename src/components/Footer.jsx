@@ -47,7 +47,7 @@ const Footer = ({ setPage }) => (
         <div className="ae-mono text-xs tracking-widest text-white/50 mb-3">CONTACT</div>
         <ul className="space-y-3 text-sm text-white/80 mb-5">
           <li><a href="https://wa.me/923340607521"  target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white"><Phone size={15}/> +92 334 0607521</a></li>
-          <li><a href="mailto:ammarecommerce48@gmail.com " target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white"><Mail size={15}/> ammarecommerce48@gmail.com</a></li>
+          <li><a href="mailto:business@ammarecommerce.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white"><Mail size={15}/> business@ammarecommerce.com</a></li>
           <li className="flex items-center gap-2"><MapPin size={15}/> Pakistan (serving worldwide)</li>
         </ul>
         <div className="flex gap-3">
