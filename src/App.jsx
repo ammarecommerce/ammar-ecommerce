@@ -16,138 +16,91 @@ import ITIN from "./pages/ITIN";
 import TaxFiling from "./pages/TaxFiling";
 import WebsiteDesign from "./pages/WebsiteDesign";
 import AmazonStoreCreation from "./pages/AmazonStoreCreation";
+import LoginPage from "./pages/LoginPage";
+
+/* ------------------------------------------------------------------ */
+/* PAGE URLS                                                          */
+/* ------------------------------------------------------------------ */
+
+const paths = {
+  home: "/",
+  about: "/about",
+  services: "/services",
+  llc: "/llc",
+  ltd: "/ltd",
+  contact: "/contact",
+  "amazon-course": "/amazon-course",
+  "store-handling": "/store-handling",
+  "store-creation": "/store-creation",
+  "bank-setup": "/bank-setup",
+  itin: "/itin",
+  "tax-filing": "/tax-filing",
+  "website-design": "/website-design",
+  login: "/login",
+};
+
+/* ------------------------------------------------------------------ */
+/* GET PAGE FROM URL                                                  */
+/* ------------------------------------------------------------------ */
+
+function getPageFromURL() {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+
+  return (
+    Object.keys(paths).find((pageName) => paths[pageName] === path) ||
+    "home"
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* APP ROOT                                                           */
 /* ------------------------------------------------------------------ */
 
 export default function App() {
-
-  // Get current page from URL when website loads
-  const getPageFromURL = () => {
-    const path = window.location.pathname;
-
-    // Specific Naye Pages Pehle Check Hon
-    if (path === "/amazon-course") return "amazon-course";
-    if (path === "/store-handling") return "store-handling";
-    if (path === "/store-creation") return "store-creation";
-    if (path === "/bank-setup") return "bank-setup";
-    if (path === "/itin") return "itin";
-    if (path === "/tax-filing") return "tax-filing";
-    if (path === "/website-design") return "website-design";
-
-    if (path === "/about") return "about";
-    if (path === "/services") return "services";
-    if (path === "/llc") return "llc";
-    if (path === "/ltd") return "ltd";
-    if (path === "/contact") return "contact";
-
-    return "home";
-  };
-
-
   const [page, setPageState] = useState(getPageFromURL);
 
-
-  // Change page + update URL (With Refresh / Scroll-to-Top behavior)
+  // Change page and update URL
   const setPage = (newPage) => {
-    // Check karein ke kya user usi page par dobara click kar raha hai
-    if (page === newPage) {
-      // Agar pehle se wahi page open hai, to smooth scroll up (Refresh effect)
+    const targetPage = Object.prototype.hasOwnProperty.call(paths, newPage)
+      ? newPage
+      : "home";
+
+    // If the same page is clicked again, scroll to the top
+    if (page === targetPage) {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
-    // Naya page state update karein
-    setPageState(newPage);
-
-    const paths = {
-      home: "/",
-      about: "/about",
-      services: "/services",
-      llc: "/llc",
-      ltd: "/ltd",
-      contact: "/contact",
-      "amazon-course": "/amazon-course",
-      "store-handling": "/store-handling",
-      "store-creation": "/store-creation",
-      "bank-setup": "/bank-setup",
-      itin: "/itin",
-      "tax-filing": "/tax-filing",
-      "website-design": "/website-design",
-    };
-
-    const newPath = paths[newPage] || "/";
-
-    window.history.pushState(
-      {},
-      "",
-      newPath
-    );
+    window.history.pushState({}, "", paths[targetPage]);
+    setPageState(targetPage);
   };
-
 
   // Browser Back / Forward buttons
   useEffect(() => {
-
     const handlePopState = () => {
       setPageState(getPageFromURL());
     };
 
-    window.addEventListener(
-      "popstate",
-      handlePopState
-    );
+    window.addEventListener("popstate", handlePopState);
 
     return () => {
-      window.removeEventListener(
-        "popstate",
-        handlePopState
-      );
+      window.removeEventListener("popstate", handlePopState);
     };
-
   }, []);
 
-
-  // Scroll to top whenever page changes
+  // Scroll to the top whenever the page changes
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page]);
 
-
+  // Website pages
   const pages = {
-
-    home: (
-      <HomePage
-        setPage={setPage}
-      />
-    ),
-
-    about: (
-      <AboutPage />
-    ),
-
-    services: (
-      <ServicesPage
-        setPage={setPage}
-      />
-    ),
-
-    llc: (
-      <LLCPage
-        setPage={setPage}
-      />
-    ),
-
-    ltd: (
-      <LTDPage
-        setPage={setPage}
-      />
-    ),
-
-    contact: (
-      <ContactPage />
-    ),
+    home: <HomePage setPage={setPage} />,
+    about: <AboutPage />,
+    services: <ServicesPage setPage={setPage} />,
+    llc: <LLCPage setPage={setPage} />,
+    ltd: <LTDPage setPage={setPage} />,
+    contact: <ContactPage />,
     "amazon-course": <AmazonCourse setPage={setPage} />,
     "store-handling": <AmazonStoreHandling setPage={setPage} />,
     "store-creation": <AmazonStoreCreation setPage={setPage} />,
@@ -155,13 +108,11 @@ export default function App() {
     itin: <ITIN setPage={setPage} />,
     "tax-filing": <TaxFiling setPage={setPage} />,
     "website-design": <WebsiteDesign setPage={setPage} />,
-
+    login: <LoginPage />,
   };
-
 
   return (
     <div className="ae-root min-h-screen relative">
-
       <BrandStyles />
 
       <NavBar
@@ -179,7 +130,6 @@ export default function App() {
 
       {/* Floating WhatsApp Button */}
       <WhatsAppButton />
-
     </div>
   );
 }
