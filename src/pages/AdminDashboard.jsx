@@ -471,8 +471,7 @@ export default function AdminDashboard({ user, onLogout }) {
                     className="w-full rounded-lg border border-slate-300 p-3"
                   />
                   <p className="mt-1 text-sm text-slate-500">
-                    Client ka account pehle Supabase Authentication → Users mein
-                    hona chahiye.
+                    The client's account must already exist under Supabase Authentication → Users.
                   </p>
                 </div>
               )}
