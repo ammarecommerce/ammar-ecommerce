@@ -4,28 +4,74 @@ import { supabase } from "../lib/supabase";
 const emptyForm = {
   full_name: "",
   company_name: "",
+  phone: "",
   company_address: "",
+  state: "",
   ein_number: "",
   company_status: "Active",
+  registration_date: "",
   renewal_date: "",
+  renewal_notes: "",
+  tax_type: "",
   tax_filing_date: "",
+  tax_notes: "",
 };
+
+const DOCUMENT_TYPES = [
+  { value: "articles", label: "Articles of Organization" },
+  { value: "ein", label: "EIN Document" },
+  { value: "other", label: "Other Document" },
+];
+
+function documentTypeLabel(value) {
+  return (
+    DOCUMENT_TYPES.find((type) => type.value === value)?.label ||
+    "Other Document"
+  );
+}
 
 function formFromClient(client) {
   return {
     full_name: client.full_name || "",
     company_name: client.company_name || "",
+    phone: client.phone || client.phone_number || "",
     company_address: client.company_address || "",
+    state: client.state || "",
     ein_number: client.ein_number || "",
     company_status: client.company_status || "Pending",
+    registration_date: client.registration_date || "",
     renewal_date: client.renewal_date || "",
+    renewal_notes: client.renewal_notes || "",
+    tax_type: client.tax_type || "",
     tax_filing_date: client.tax_filing_date || "",
+    tax_notes: client.tax_notes || "",
   };
 }
 
 function formatDate(value) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString();
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+const inputClass =
+  "mt-1 w-full rounded-lg border border-slate-300 p-3 text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200";
+
+function FormSection({ title, description, children }) {
+  return (
+    <div className="rounded-xl border border-slate-200 p-4 sm:p-5">
+      <h3 className="font-semibold text-slate-900">{title}</h3>
+      {description && (
+        <p className="mt-1 text-sm text-slate-500">{description}</p>
+      )}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
+    </div>
+  );
 }
 
 export default function AdminDashboard({ user, onLogout }) {
@@ -35,6 +81,9 @@ export default function AdminDashboard({ user, onLogout }) {
   const [clientEmail, setClientEmail] = useState("");
   const [documents, setDocuments] = useState([]);
   const [file, setFile] = useState(null);
+  const [documentType, setDocumentType] = useState("articles");
+  const [fileInputKey, setFileInputKey] = useState(0);
+  const [search, setSearch] = useState("");
   const [loadingClients, setLoadingClients] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -63,7 +112,7 @@ export default function AdminDashboard({ user, onLogout }) {
   async function loadDocuments(clientId) {
     const { data, error } = await supabase
       .from("client_documents")
-      .select("id, file_name, storage_path, uploaded_at")
+      .select("*")
       .eq("client_id", clientId)
       .order("uploaded_at", { ascending: false });
 
@@ -94,6 +143,7 @@ export default function AdminDashboard({ user, onLogout }) {
     setClientEmail("");
     setDocuments([]);
     setFile(null);
+    setFileInputKey((key) => key + 1);
     setError("");
     setMessage("");
   }
@@ -103,6 +153,7 @@ export default function AdminDashboard({ user, onLogout }) {
     setForm(formFromClient(client));
     setClientEmail("");
     setFile(null);
+    setFileInputKey((key) => key + 1);
     setError("");
     setMessage("");
   }
@@ -122,11 +173,17 @@ export default function AdminDashboard({ user, onLogout }) {
       const values = {
         full_name: form.full_name.trim() || null,
         company_name: form.company_name.trim() || null,
+        phone: form.phone.trim() || null,
         company_address: form.company_address.trim() || null,
+        state: form.state.trim() || null,
         ein_number: form.ein_number.trim() || null,
         company_status: form.company_status,
+        registration_date: form.registration_date || null,
         renewal_date: form.renewal_date || null,
+        renewal_notes: form.renewal_notes.trim() || null,
+        tax_type: form.tax_type.trim() || null,
         tax_filing_date: form.tax_filing_date || null,
+        tax_notes: form.tax_notes.trim() || null,
         updated_at: new Date().toISOString(),
       };
 
@@ -269,6 +326,7 @@ export default function AdminDashboard({ user, onLogout }) {
           client_id: selectedClient.id,
           file_name: file.name,
           storage_path: storagePath,
+          document_type: documentType,
           uploaded_by: user.id,
         });
 
@@ -280,7 +338,7 @@ export default function AdminDashboard({ user, onLogout }) {
       }
 
       setFile(null);
-      event.target.reset();
+      setFileInputKey((key) => key + 1);
       setMessage("Document uploaded.");
       await loadDocuments(selectedClient.id);
     } catch (err) {
@@ -290,94 +348,78 @@ export default function AdminDashboard({ user, onLogout }) {
     }
   }
 
- async function openDocument(fileRecord, download = false) {
-  const previewWindow = download
-    ? null
-    : window.open("about:blank", "_blank");
+  async function openDocument(fileRecord, download = false) {
+    const previewWindow = download
+      ? null
+      : window.open("about:blank", "_blank");
 
-  if (!download && !previewWindow) {
-    setError("Please allow pop-ups in your browser, then try again.");
-    return;
-  }
-
-  if (previewWindow) {
-    previewWindow.opener = null;
-  }
-
-  setError("");
-
-  try {
-    const options = download
-      ? { download: fileRecord.file_name }
-      : undefined;
-
-    const { data, error } = await supabase.storage
-      .from("client-documents")
-      .createSignedUrl(fileRecord.storage_path, 60, options);
-
-    if (error) throw error;
-
-    if (download) {
-      const link = window.document.createElement("a");
-      link.href = data.signedUrl;
-      link.download = fileRecord.file_name;
-      link.rel = "noopener";
-      window.document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } else if (previewWindow) {
-      previewWindow.location.href = data.signedUrl;
+    if (!download && !previewWindow) {
+      setError("Please allow pop-ups in your browser, then try again.");
+      return;
     }
-  } catch (err) {
+
     if (previewWindow) {
-      previewWindow.close();
+      previewWindow.opener = null;
     }
-
-    setError(err.message || "Document open nahi ho saka.");
-  }
 
     setError("");
 
     try {
-      const options = download ? { download: document.file_name } : undefined;
+      const options = download
+        ? { download: fileRecord.file_name }
+        : undefined;
 
       const { data, error } = await supabase.storage
         .from("client-documents")
-        .createSignedUrl(document.storage_path, 60, options);
+        .createSignedUrl(fileRecord.storage_path, 60, options);
 
       if (error) throw error;
 
       if (download) {
-        const link = document.createElement("a");
+        const link = window.document.createElement("a");
         link.href = data.signedUrl;
-        link.download = document.file_name;
+        link.download = fileRecord.file_name;
         link.rel = "noopener";
-        document.body.appendChild(link);
+        window.document.body.appendChild(link);
         link.click();
         link.remove();
       } else if (previewWindow) {
         previewWindow.location.href = data.signedUrl;
       }
     } catch (err) {
-      if (previewWindow) previewWindow.close();
+      if (previewWindow) {
+        previewWindow.close();
+      }
+
       setError(err.message || "Document could not be opened.");
     }
   }
 
+  const filteredClients = clients.filter((client) => {
+    const term = search.trim().toLowerCase();
+    if (!term) return true;
+
+    return [client.company_name, client.full_name, client.ein_number, client.phone]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(term));
+  });
+
   return (
-    <section className="min-h-[70vh] bg-slate-50 px-4 py-10">
+    <section className="min-h-[70vh] bg-slate-50 px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">
+        <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
               Admin Panel
             </h1>
-            <p className="mt-2 text-slate-600">Signed in as {user.email}</p>
+            <p className="mt-1 break-words text-sm text-slate-600">
+              Signed in as {user.email}
+            </p>
           </div>
 
           <button
             onClick={onLogout}
-            className="rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white"
+            className="rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
           >
             Logout
           </button>
@@ -396,24 +438,35 @@ export default function AdminDashboard({ user, onLogout }) {
         )}
 
         <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-          <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          {/* Clients list */}
+          <aside className="self-start rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-xl font-semibold text-slate-900">Clients</h2>
               <button
                 onClick={startNewClient}
-                className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white"
+                className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
               >
                 Add Client
               </button>
             </div>
 
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search name, company, EIN..."
+              className="mb-4 w-full rounded-lg border border-slate-300 p-3 text-sm"
+            />
+
             {loadingClients ? (
               <p className="text-slate-600">Loading clients...</p>
             ) : clients.length === 0 ? (
               <p className="text-slate-600">No client profiles added yet.</p>
+            ) : filteredClients.length === 0 ? (
+              <p className="text-slate-600">No clients match your search.</p>
             ) : (
-              <div className="space-y-2">
-                {clients.map((client) => (
+              <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1 lg:max-h-[600px]">
+                {filteredClients.map((client) => (
                   <button
                     key={client.id}
                     onClick={() => editClient(client)}
@@ -435,10 +488,11 @@ export default function AdminDashboard({ user, onLogout }) {
             )}
           </aside>
 
-          <main className="space-y-6">
+          <main className="min-w-0 space-y-6">
+            {/* Client form */}
             <form
               onSubmit={handleSaveClient}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
             >
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-semibold text-slate-900">
@@ -450,139 +504,261 @@ export default function AdminDashboard({ user, onLogout }) {
                     type="button"
                     onClick={handleDeleteClient}
                     disabled={saving}
-                    className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                    className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                   >
                     Delete Client
                   </button>
                 )}
               </div>
 
-              {!selectedClient && (
-                <div className="mb-4">
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Client Login Email
+              <div className="space-y-5">
+                {!selectedClient && (
+                  <div className="rounded-xl border border-slate-200 p-4 sm:p-5">
+                    <label className="mb-1 block text-sm font-medium text-slate-700">
+                      Client Login Email
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={clientEmail}
+                      onChange={(event) => setClientEmail(event.target.value)}
+                      placeholder="client@example.com"
+                      className="w-full rounded-lg border border-slate-300 p-3"
+                    />
+                    <p className="mt-1 text-sm text-slate-500">
+                      The client's account must already exist under Supabase
+                      Authentication → Users.
+                    </p>
+                  </div>
+                )}
+
+                <FormSection
+                  title="Owner & Company"
+                  description="Basic information shown in the client's Company Details tab."
+                >
+                  <label className="text-sm font-medium text-slate-700">
+                    Owner Name
+                    <input
+                      name="full_name"
+                      value={form.full_name}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    />
                   </label>
-                  <input
-                    type="email"
-                    required
-                    value={clientEmail}
-                    onChange={(event) => setClientEmail(event.target.value)}
-                    placeholder="client@example.com"
-                    className="w-full rounded-lg border border-slate-300 p-3"
-                  />
-                  <p className="mt-1 text-sm text-slate-500">
-                    The client's account must already exist under Supabase Authentication → Users.
-                  </p>
-                </div>
-              )}
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium text-slate-700">
-                  Full Name
-                  <input
-                    name="full_name"
-                    value={form.full_name}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  />
-                </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Company Name
+                    <input
+                      name="company_name"
+                      value={form.company_name}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    />
+                  </label>
 
-                <label className="text-sm font-medium text-slate-700">
-                  Company Name
-                  <input
-                    name="company_name"
-                    value={form.company_name}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  />
-                </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Phone Number
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={form.phone}
+                      onChange={handleFieldChange}
+                      placeholder="+1 555 000 0000"
+                      className={inputClass}
+                    />
+                  </label>
 
-                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-                  Company Address
-                  <textarea
-                    name="company_address"
-                    rows="2"
-                    value={form.company_address}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  />
-                </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    State of Formation
+                    <input
+                      name="state"
+                      value={form.state}
+                      onChange={handleFieldChange}
+                      placeholder="e.g. Wyoming"
+                      className={inputClass}
+                    />
+                  </label>
 
-                <label className="text-sm font-medium text-slate-700">
-                  Company EIN Number
-                  <input
-                    name="ein_number"
-                    value={form.ein_number}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  />
-                </label>
+                  <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                    Company Address
+                    <textarea
+                      name="company_address"
+                      rows="2"
+                      value={form.company_address}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    />
+                  </label>
+                </FormSection>
 
-                <label className="text-sm font-medium text-slate-700">
-                  Company Status
-                  <select
-                    name="company_status"
-                    value={form.company_status}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  >
-                    <option>Active</option>
-                    <option>Pending</option>
-                    <option>Inactive</option>
-                  </select>
-                </label>
+                <FormSection
+                  title="Registration"
+                  description="EIN, status and registration date."
+                >
+                  <label className="text-sm font-medium text-slate-700">
+                    EIN Number
+                    <input
+                      name="ein_number"
+                      value={form.ein_number}
+                      onChange={handleFieldChange}
+                      placeholder="XX-XXXXXXX"
+                      className={inputClass}
+                    />
+                  </label>
 
-                <label className="text-sm font-medium text-slate-700">
-                  Company Renewal Date
-                  <input
-                    type="date"
-                    name="renewal_date"
-                    value={form.renewal_date}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  />
-                </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Company Status
+                    <select
+                      name="company_status"
+                      value={form.company_status}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    >
+                      <option>Active</option>
+                      <option>Pending</option>
+                      <option>Inactive</option>
+                    </select>
+                  </label>
 
-                <label className="text-sm font-medium text-slate-700">
-                  Tax Filing Date
-                  <input
-                    type="date"
-                    name="tax_filing_date"
-                    value={form.tax_filing_date}
-                    onChange={handleFieldChange}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3"
-                  />
-                </label>
+                  <label className="text-sm font-medium text-slate-700">
+                    Registration Date
+                    <input
+                      type="date"
+                      name="registration_date"
+                      value={form.registration_date}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    />
+                  </label>
+                </FormSection>
+
+                <FormSection
+                  title="LLC Renewal"
+                  description="Shown in the client's Tax & Renewal tab."
+                >
+                  <label className="text-sm font-medium text-slate-700">
+                    Renewal Date
+                    <input
+                      type="date"
+                      name="renewal_date"
+                      value={form.renewal_date}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                    Renewal Note (optional)
+                    <textarea
+                      name="renewal_notes"
+                      rows="2"
+                      value={form.renewal_notes}
+                      onChange={handleFieldChange}
+                      placeholder="e.g. Annual report and registered agent fee are due."
+                      className={inputClass}
+                    />
+                  </label>
+                </FormSection>
+
+                <FormSection
+                  title="Tax Details"
+                  description="Tell the client which tax to file and by when."
+                >
+                  <label className="text-sm font-medium text-slate-700">
+                    Tax Type to File
+                    <input
+                      name="tax_type"
+                      list="tax-type-options"
+                      value={form.tax_type}
+                      onChange={handleFieldChange}
+                      placeholder="Select or type"
+                      className={inputClass}
+                    />
+                    <datalist id="tax-type-options">
+                      <option value="Form 5472 + Pro Forma 1120" />
+                      <option value="Form 1065 (Partnership Return)" />
+                      <option value="Form 1120 (Corporation Return)" />
+                      <option value="Schedule C (Form 1040)" />
+                      <option value="State Annual Report" />
+                      <option value="State Franchise Tax" />
+                    </datalist>
+                  </label>
+
+                  <label className="text-sm font-medium text-slate-700">
+                    Tax Filing Date
+                    <input
+                      type="date"
+                      name="tax_filing_date"
+                      value={form.tax_filing_date}
+                      onChange={handleFieldChange}
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                    Tax Note (optional)
+                    <textarea
+                      name="tax_notes"
+                      rows="2"
+                      value={form.tax_notes}
+                      onChange={handleFieldChange}
+                      placeholder="e.g. Please share your bank statements before filing."
+                      className={inputClass}
+                    />
+                  </label>
+                </FormSection>
               </div>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="mt-5 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50"
+                className="mt-5 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save Client"}
               </button>
             </form>
 
+            {/* Documents */}
             {selectedClient && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 className="text-xl font-semibold text-slate-900">
                   Client Documents
                 </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Choose the document type so it appears in the right section
+                  of the client's dashboard.
+                </p>
 
                 <form
                   onSubmit={handleUploadDocument}
-                  className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center"
+                  className="mt-4 grid gap-3 sm:grid-cols-[200px_1fr_auto] sm:items-end"
                 >
+                  <label className="text-sm font-medium text-slate-700">
+                    Document Type
+                    <select
+                      value={documentType}
+                      onChange={(event) => setDocumentType(event.target.value)}
+                      className={inputClass}
+                    >
+                      {DOCUMENT_TYPES.map((type) => (
+                        <option key={type.value} value={type.value}>
+                          {type.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
                   <input
+                    key={fileInputKey}
                     type="file"
                     onChange={(event) => setFile(event.target.files?.[0] || null)}
                     className="block w-full text-sm text-slate-600"
                   />
+
                   <button
                     type="submit"
                     disabled={uploading}
-                    className="rounded-lg bg-orange-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
+                    className="rounded-lg bg-orange-600 px-4 py-3 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
                   >
                     {uploading ? "Uploading..." : "Upload Document"}
                   </button>
@@ -599,11 +775,14 @@ export default function AdminDashboard({ user, onLogout }) {
                         key={document.id}
                         className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div>
-                          <p className="font-medium text-slate-900">
+                        <div className="min-w-0">
+                          <p className="break-words font-medium text-slate-900">
                             {document.file_name}
                           </p>
                           <p className="mt-1 text-sm text-slate-500">
+                            <span className="mr-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                              {documentTypeLabel(document.document_type)}
+                            </span>
                             Uploaded {formatDate(document.uploaded_at)}
                           </p>
                         </div>
@@ -612,14 +791,14 @@ export default function AdminDashboard({ user, onLogout }) {
                           <button
                             type="button"
                             onClick={() => openDocument(document)}
-                            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
+                            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                           >
                             View
                           </button>
                           <button
                             type="button"
                             onClick={() => openDocument(document, true)}
-                            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                           >
                             Download
                           </button>
