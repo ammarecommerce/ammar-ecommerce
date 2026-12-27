@@ -1,0 +1,68 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/services",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/llc",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ltd",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/amazon-course",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/store-creation",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/store-handling",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bank-setup",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/itin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tax-filing",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/website-design",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/login",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ]
+}

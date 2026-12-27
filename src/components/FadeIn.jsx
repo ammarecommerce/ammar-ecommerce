@@ -1,40 +1,103 @@
-import React from "react";
-import { motion } from "framer-motion";
 
-export default function FadeIn({ 
-  children, 
-  direction = "up", // 'up', 'down', 'left', 'right'
-  delay = 0, 
-  className = "" 
+import React from "react";
+
+import {
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+
+/* ANIMATION DIRECTIONS */
+
+const directions = {
+  up: {
+    y: 24,
+    x: 0,
+  },
+
+  down: {
+    y: -24,
+    x: 0,
+  },
+
+  left: {
+    x: 20,
+    y: 0,
+  },
+
+  right: {
+    x: -20,
+    y: 0,
+  },
+};
+
+/* REUSABLE FADE IN COMPONENT */
+
+export default function FadeIn({
+  children,
+  direction = "up",
+  delay = 0,
+  duration = 0.7,
+  className = "",
+  disabled = false,
 }) {
-  // Movement offset ko kam kar diya taake jump kam feel ho (40 -> 15)
-  const directions = {
-    up: { y: 15, x: 0 },
-    down: { y: -15, x: 0 },
-    left: { x: 15, y: 0 },
-    right: { x: -15, y: 0 },
-  };
+
+  /* ACCESSIBILITY PREFERENCE */
+
+  const prefersReducedMotion =
+    useReducedMotion();
+
+  const shouldAnimate =
+    !disabled && !prefersReducedMotion;
+
+  /* SELECT ANIMATION DIRECTION */
+
+  const selectedDirection =
+    directions[direction] || directions.up;
+
+  /* ANIMATION TIMING */
+
+  const animationDelay =
+    Number.isFinite(delay)
+      ? Math.min(Math.max(delay, 0), 0.5)
+      : 0;
+
+  const animationDuration =
+    Number.isFinite(duration)
+      ? Math.min(Math.max(duration, 0.2), 1.2)
+      : 0.7;
+
+  /* REDUCED MOTION SUPPORT */
+
+  if (!shouldAnimate) {
+    return (
+      <div className={className}>
+        {children}
+      </div>
+    );
+  }
+
+  /* SCROLL REVEAL ANIMATION */
 
   return (
     <motion.div
       initial={{
-        opacity: 0,
-        ...directions[direction],
+        opacity: 0.45,
+        ...selectedDirection,
       }}
       whileInView={{
         opacity: 1,
         x: 0,
         y: 0,
       }}
-      /* 
-        1. amount: 0 -> Jaise hi 1px bhi screen me aayega animate ho jayega.
-        2. margin: "0px 0px -50px 0px" -> Screen top ke kareeb aate hi instant show karega.
-      */
-      viewport={{ once: true, amount: 0, margin: "0px 0px -50px 0px" }}
+      viewport={{
+        once: true,
+        amount: 0,
+        margin: "0px 0px -20px 0px",
+      }}
       transition={{
-        duration: 0.3, // Fast transition (0.6 -> 0.3)
-        delay: delay,
-        ease: "easeOut",
+        duration: animationDuration,
+        delay: animationDelay,
+        ease: [0.25, 0.46, 0.45, 0.94],
       }}
       className={className}
     >

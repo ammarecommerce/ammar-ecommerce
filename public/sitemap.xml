@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <!-- Home Page -->
+
+  <url>
+    <loc>https://www.ammarecommerce.com/</loc>
+  </url>
+
+  <!-- Company Pages -->
+
+  <url>
+    <loc>https://www.ammarecommerce.com/about</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/services</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/contact</loc>
+  </url>
+
+  <!-- Company Formation Services -->
+
+  <url>
+    <loc>https://www.ammarecommerce.com/llc</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/ltd</loc>
+  </url>
+
+  <!-- Amazon Services -->
+
+  <url>
+    <loc>https://www.ammarecommerce.com/amazon-course</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/store-creation</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/store-handling</loc>
+  </url>
+
+  <!-- Tax and Banking Services -->
+
+  <url>
+    <loc>https://www.ammarecommerce.com/itin</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/tax-filing</loc>
+  </url>
+
+  <url>
+    <loc>https://www.ammarecommerce.com/bank-setup</loc>
+  </url>
+
+  <!-- Website Development -->
+
+  <url>
+    <loc>https://www.ammarecommerce.com/website-design</loc>
+  </url>
+
+</urlset>
